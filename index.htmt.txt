@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>India Weather — Live & Forecast</title>
+  <style>
+    :root{
+      --bg:#0f1724;
+      --card:#0b1220;
+      --accent1:#06b6d4;
+      --accent2:#7c3aed;
+      --glass: rgba(255,255,255,0.04);
+      --muted: rgba(255,255,255,0.7);
+    }
+    *{box-sizing:border-box;font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg),#071024 60%);color:white}
+    .wrap{max-width:1100px;margin:28px auto;padding:24px}
+    header{display:flex;gap:16px;align-items:center}
+    .logo{display:flex;gap:12px;align-items:center}
+    .logo .icon{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent1),var(--accent2));display:grid;place-items:center;box-shadow:0 6px 30px rgba(124,58,237,0.22)}
+    .logo h1{font-size:20px;margin:0}
+    .search{margin-left:auto;display:flex;gap:8px;align-items:center}
+    input[type=text]{padding:10px 14px;border-radius:12px;border:none;background:var(--glass);color:var(--muted);min-width:260px}
+    button{padding:10px 14px;border-radius:12px;border:none;background:linear-gradient(90deg,var(--accent1),var(--accent2));color:white;cursor:pointer}
+    main{margin-top:22px;display:grid;grid-template-columns:1fr 360px;gap:20px}
+    .panel{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:18px;border-radius:18px;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+    .current{display:flex;gap:18px;align-items:center}
+    .big-temp{font-size:64px;font-weight:700;line-height:1}
+    .meta{color:var(--muted)}
+    .weather-icon{width:120px;height:120px;border-radius:16px;background:rgba(255,255,255,0.03);display:grid;place-items:center}
+    .forecast{display:flex;gap:12px;overflow:auto;padding-top:12px}
+    .day{min-width:110px;padding:10px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02));text-align:center}
+    .right-col{position:sticky;top:20px}
+    .details{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+    .stat{padding:12px;border-radius:10px;background:rgba(255,255,255,0.02);text-align:center}
+    .footer{margin-top:18px;color:rgba(255,255,255,0.5);font-size:13px}
+    /* small screens */
+    @media (max-width:900px){main{grid-template-columns:1fr} .right-col{position:static}}
+    /* little animations */
+    .pulse{animation:pulse 6s linear infinite}
+    @keyframes pulse{0%{transform:translateY(0)}50%{transform:translateY(-6px)}100%{transform:translateY(0)}}
+    /* Suggestions list */
+    .suggestions{position:absolute;background:#07112a;border-radius:8px;padding:8px;margin-top:6px;max-height:200px;overflow:auto;box-shadow:0 10px 30px rgba(2,6,23,0.7)}
+    .suggestion{padding:8px;border-radius:6px;cursor:pointer}
+    .suggestion:hover{background:rgba(255,255,255,0.03)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">
+        <div class="icon pulse">☀️</div>
+        <div>
+          <h1>India Weather — Live & Forecast</h1>
+          <div style="font-size:12px;color:var(--muted)">Accurate, colourful, offline-friendly single-file site</div>
+        </div>
+      </div>
+
+      <div class="search">
+        <div style="position:relative">
+          <input id="q" type="text" placeholder="Search city or pin code (e.g. Delhi)" autocomplete="off" />
+          <div id="suggestions" class="suggestions" style="display:none"></div>
+        </div>
+        <button id="find">Find</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel" id="left">
+        <div id="content">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div id="place" style="font-size:18px;font-weight:600">Search a city above</div>
+              <div id="time" class="meta">—</div>
+            </div>
+            <div class="weather-icon" id="iconLarge">—</div>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:18px;margin-top:18px">
+            <div class="big-temp" id="temp">--°C</div>
+            <div>
+              <div id="desc" class="meta">—</div>
+              <div id="feels" class="meta">—</div>
+            </div>
+          </div>
+
+          <div class="details" id="details" style="margin-top:18px;display:none"></div>
+
+          <h3 style="margin-top:18px;margin-bottom:8px">7-day forecast</h3>
+          <div class="forecast" id="forecast">Search a place to see forecast</div>
+
+          <div class="footer">Data from <strong>Open-Meteo</strong> (no API key). Works across India. Save as <code>weather.html</code> and open in browser.</div>
+        </div>
+      </section>
+
+      <aside class="panel right-col">
+        <h3 style="margin-top:0">Quick actions</h3>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button id="locBtn">Use my location</button>
+          <button id="cToggle">°C / °F</button>
+        </div>
+        <div style="margin-top:16px;color:var(--muted)">Tips:</div>
+        <ul style="color:var(--muted);font-size:14px">
+          <li>Type city or PIN (postal code) and press Find.</li>
+          <li>Click "Use my location" to get device location (prompts browser).</li>
+          <li>No API key required.</li>
+        </ul>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+  // Single-file weather site using Open-Meteo (no API key). Works for India and worldwide.
+  // Features: geocoding, current weather, 7-day forecast, Celsius/Fahrenheit toggle, location.
+
+  const qEl = document.getElementById('q');
+  const findBtn = document.getElementById('find');
+  const suggestionsEl = document.getElementById('suggestions');
+  const placeEl = document.getElementById('place');
+  const timeEl = document.getElementById('time');
+  const tempEl = document.getElementById('temp');
+  const descEl = document.getElementById('desc');
+  const feelsEl = document.getElementById('feels');
+  const iconLarge = document.getElementById('iconLarge');
+  const forecastEl = document.getElementById('forecast');
+  const detailsEl = document.getElementById('details');
+  const locBtn = document.getElementById('locBtn');
+  const cToggle = document.getElementById('cToggle');
+
+  let useF = false; // false -> Celsius
+
+  // Map Open-Meteo weathercodes to emoji and text
+  const wcMap = {
+    0:['Clear','☀️'],1:['Mainly clear','🌤️'],2:['Partly cloudy','⛅'],3:['Overcast','☁️'],
+    45:['Fog','🌫️'],48:['Depositing rime fog','🌫️'],
+    51:['Drizzle: Light','🌦️'],53:['Drizzle: Moderate','🌦️'],55:['Drizzle: Dense','🌧️'],
+    56:['Freezing Drizzle: Light','🌧️❄️'],57:['Freezing Drizzle: Dense','🌧️❄️'],
+    61:['Rain: Slight','🌧️'],63:['Rain: Moderate','🌧️'],65:['Rain: Heavy','⛈️'],
+    66:['Freezing Rain: Light','🌧️❄️'],67:['Freezing Rain: Heavy','🌧️❄️'],
+    71:['Snow fall: Slight','🌨️'],73:['Snow fall: Moderate','🌨️'],75:['Snow fall: Heavy','❄️'],
+    77:['Snow grains','❄️'],
+    80:['Rain showers: Slight','🌦️'],81:['Moderate','🌧️'],82:['Violent','⛈️'],
+    85:['Snow showers slight','🌨️'],86:['Snow showers heavy','❄️'],
+    95:['Thunderstorm: Slight or moderate','⛈️'],96:['Thunderstorm with slight hail','⛈️'],97:['Thunderstorm with heavy hail','⛈️']
+  };
+
+  // Helper: convert C <-> F
+  function cToF(c){return (c*9/5)+32}
+  function fToC(f){return (f-32)*5/9}
+
+  function showSuggestions(list){
+    if(!list || list.length===0){suggestionsEl.style.display='none';return}
+    suggestionsEl.innerHTML='';
+    for(const s of list.slice(0,10)){
+      const div = document.createElement('div');
+      div.className='suggestion';
+      div.textContent = `${s.name}${s.admin1?(', '+s.admin1):''}${s.country?(', '+s.country):''} (${s.latitude.toFixed(2)}, ${s.longitude.toFixed(2)})`;
+      div.onclick = ()=>{ qEl.value = s.name; suggestionsEl.style.display='none'; fetchWeatherFor(s.latitude,s.longitude,s.name) };
+      suggestionsEl.appendChild(div);
+    }
+    suggestionsEl.style.display='block';
+  }
+
+  async function geocode(q){
+    if(!q) return [];
+    try{
+      const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=10&language=en&format=json`;
+      const r = await fetch(url);
+      const j = await r.json();
+      return j.results || [];
+    }catch(e){console.error(e);return []}
+  }
+
+  let liveTimer;
+  async function fetchWeatherFor(lat,lon,label){
+    placeEl.textContent = label + ` — (${lat.toFixed(2)}, ${lon.toFixed(2)})`;
+    forecastEl.innerHTML = 'Loading...';
+    detailsEl.style.display='none';
+
+    // Request current weather + daily forecast for 7 days
+    const params = new URLSearchParams({latitude:lat,longitude:lon,timezone:'Asia/Kolkata',current_weather:true,temperature_unit:'celsius',daily:'temperature_2m_max,temperature_2m_min,weathercode,precipitation_sum,sunrise,sunset',forecast_days:7});
+    try{
+      const url = 'https://api.open-meteo.com/v1/forecast?'+params.toString();
+      const r = await fetch(url);
+      const j = await r.json();
+
+      // Current
+      if(j.current_weather){
+        const cw = j.current_weather;
+        const wc = wcMap[cw.weathercode] || ['Unknown','❓'];
+        const tempC = cw.temperature;
+        const displayTemp = useF ? Math.round(cToF(tempC))+'°F' : Math.round(tempC)+'°C';
+        tempEl.textContent = displayTemp;
+        descEl.textContent = wc[0];
+        iconLarge.textContent = wc[1];
+        timeEl.textContent = 'Updated: '+ new Date(cw.time).toLocaleString('en-IN', {timeZone:'Asia/Kolkata'});
+        feelsEl.textContent = `Wind ${cw.windspeed} km/h • Wind dir ${cw.winddirection}°`;
+      }
+
+      // Daily
+      if(j.daily){
+        const d = j.daily;
+        forecastEl.innerHTML='';
+        for(let i=0;i<d.time.length;i++){
+          const day = document.createElement('div'); day.className='day';
+          const date = new Date(d.time[i]);
+          const weekday = date.toLocaleDateString('en-IN',{weekday:'short'});
+          const max = useF ? Math.round(cToF(d.temperature_2m_max[i])) : Math.round(d.temperature_2m_max[i]);
+          const min = useF ? Math.round(cToF(d.temperature_2m_min[i])) : Math.round(d.temperature_2m_min[i]);
+          const wc = wcMap[d.weathercode[i]] || ['Unknown','❓'];
+          day.innerHTML = `<div style="font-weight:600">${weekday}</div><div style="font-size:26px;margin:8px 0">${wc[1]}</div><div style="font-weight:600">${max} / ${min} ${useF? '°F':'°C'}</div><div style="font-size:12px;color:var(--muted);margin-top:6px">Precip: ${d.precipitation_sum ? d.precipitation_sum[i] : 0} mm</div>`;
+          forecastEl.appendChild(day);
+        }
+      }
+
+      // Details card
+      detailsEl.innerHTML = '';
+      if(j.hourly){
+        // we at least show sunrise/sunset
+      }
+      if(j.daily && j.daily.sunrise){
+        const sunrise = new Date(j.daily.sunrise[0]).toLocaleTimeString('en-IN',{timeStyle:'short',timeZone:'Asia/Kolkata'});
+        const sunset = new Date(j.daily.sunset[0]).toLocaleTimeString('en-IN',{timeStyle:'short',timeZone:'Asia/Kolkata'});
+        const s1 = document.createElement('div'); s1.className='stat'; s1.innerHTML=`<div style="font-weight:700">Sunrise</div><div class="meta">${sunrise}</div>`;
+        const s2 = document.createElement('div'); s2.className='stat'; s2.innerHTML=`<div style="font-weight:700">Sunset</div><div class="meta">${sunset}</div>`;
+        detailsEl.appendChild(s1); detailsEl.appendChild(s2);
+        detailsEl.style.display='grid';
+      }
+
+      // live update: if current_weather provided, poll every 10 minutes
+      if(liveTimer) clearInterval(liveTimer);
+      liveTimer = setInterval(()=>fetchWeatherFor(lat,lon,label),10*60*1000);
+
+    }catch(e){console.error(e); forecastEl.innerHTML='Could not load weather — check console.'}
+  }
+
+  // Events
+  findBtn.addEventListener('click', async ()=>{
+    const q = qEl.value.trim();
+    if(!q) return alert('Type a city or PIN');
+    const results = await geocode(q);
+    if(results.length===0) return alert('No location found');
+    // if exact match take first
+    const top = results[0];
+    fetchWeatherFor(top.latitude, top.longitude, top.name + (top.admin1?(', '+top.admin1):'') + (top.country?(', '+top.country):''));
+  });
+
+  // suggestions as user types (debounce)
+  let dt;
+  qEl.addEventListener('input', ()=>{
+    clearTimeout(dt);
+    dt = setTimeout(async ()=>{
+      const v = qEl.value.trim(); if(!v) {suggestionsEl.style.display='none';return}
+      const r = await geocode(v);
+      showSuggestions(r);
+    },300);
+  });
+
+  // close suggestions if click outside
+  document.addEventListener('click',(e)=>{ if(!suggestionsEl.contains(e.target) && e.target!==qEl) suggestionsEl.style.display='none' });
+
+  // Use device location
+  locBtn.addEventListener('click', ()=>{
+    if(!navigator.geolocation) return alert('Geolocation not supported');
+    navigator.geolocation.getCurrentPosition(pos=>{
+      const lat = pos.coords.latitude; const lon = pos.coords.longitude;
+      fetchWeatherFor(lat,lon, 'Your location');
+    },err=>{alert('Could not get location: '+err.message)})
+  });
+
+  // toggle C/F
+  cToggle.addEventListener('click', ()=>{
+    useF = !useF; cToggle.textContent = useF? '°F' : '°C';
+    // if a place is shown, re-run the last search by reading place text for coordinates (simple way)
+    const placeText = placeEl.textContent;
+    const m = placeText.match(/\(([-0-9.]+),\s*([-0-9.]+)\)$/);
+    if(m){ fetchWeatherFor(parseFloat(m[1]), parseFloat(m[2]), placeText.split('—')[0].trim()); }
+  });
+
+  // small helper: if user pastes a lat,lon
+  qEl.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ findBtn.click() } });
+
+  </script>
+</body>
+</html>
